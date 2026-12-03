@@ -110,7 +110,7 @@ impl NixStore {
     version_string
   }
 
-  pub fn parse_path(&self, path: &str) -> Result<NixStorePath> {
+  pub fn parse_path<'slf>(&'slf self, path: &str) -> Result<NixStorePath<'slf>> {
     let c_path = CString::new(path)?;
     let path_ptr = unsafe {
       store_parse_path(self.ctx._ctx.as_ptr(), self.store_ptr(), c_path.as_ptr())

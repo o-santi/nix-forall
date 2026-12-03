@@ -1,6 +1,6 @@
 use std::{collections::HashMap, ffi::{c_char, c_void, CStr}};
 use anyhow::Result;
-use crate::bindings::version_get;
+use crate::bindings::{StorePath, store_path_name, version_get};
 
 pub fn get_nix_version() -> String {
   unsafe {
@@ -45,11 +45,12 @@ pub fn callback_get_result_string_data(vec: &mut Result<String>) -> *mut std::os
   vec as *mut Result<String> as *mut std::os::raw::c_void
 }
 
-pub extern "C" fn read_into_hashmap(map: *mut c_void, outname: *const c_char, out: *const c_char) {
+pub unsafe extern "C" fn read_into_hashmap(map: *mut c_void, outname: *const c_char, out: *const StorePath) {
   let map: &mut HashMap<String, String> = unsafe { &mut *(map as *mut std::collections::HashMap<std::string::String, std::string::String>) };
   let key = unsafe { CStr::from_ptr(outname)}.to_str().expect("nix key should be valid string");
-  let path = unsafe { CStr::from_ptr(out)}.to_str().expect("nix path should be valid string");
-  map.insert(key.to_string(), path.to_string());
+  let mut path_string : Result<String> = Err(anyhow::anyhow!("Nix C API didn't return a string."));
+  unsafe { store_path_name(out, Some(callback_get_result_string), callback_get_result_string_data(&mut path_string))};
+  map.insert(key.to_string(), path_string.unwrap());
 }
 
 // pub unsafe extern "C" fn call_rust_closure<F>(

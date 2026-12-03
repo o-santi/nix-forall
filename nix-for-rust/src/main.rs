@@ -1,22 +1,16 @@
+use std::path::PathBuf;
+
 use nix_for_rust::settings::NixSettings;
 use nix_for_rust::flakes::{FetchersSettings, FlakeLockFlags, FlakeRefSettings, FlakeSettings};
 use nix_for_rust::term::Repr;
 
 pub fn main() -> anyhow::Result<()> {
-  let mut settings = FlakeSettings::new(FetchersSettings::new()?)?;
-
-  let mut flags = FlakeRefSettings::new(settings)?;
-  flags.set_basedir(&std::env::current_dir()?)?;
-  let flake_ref = flags.parse("..#hello.nixosConfigurations")?;
-
-  let mut nix = NixSettings::default()
-    // .with_flakes(settings)
+  use nix_for_rust::settings::NixSettings;
+  
+  let mut state = NixSettings::default()
+    // .with_setting("experimental-features", "flakes")
     .with_default_store()?;
-
-  let mut settings = FlakeSettings::new(FetchersSettings::new()?)?;
-  
-  let locked = nix.lock_flake(flake_ref, FlakeLockFlags::new(&settings)?)?;
-  
-  println!("{}", locked.outputs()?.repr()?);
+  let val = state.eval_string("{}", PathBuf::from("."))?;
+  println!("{}", val.repr()?);
   Ok(())
 }

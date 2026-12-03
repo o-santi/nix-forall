@@ -115,7 +115,7 @@
       };
       devShells.default = with pkgs; mkShell {
         buildInputs = [
-          python3
+          python312
           gdb
           pkg-config
           libclang
